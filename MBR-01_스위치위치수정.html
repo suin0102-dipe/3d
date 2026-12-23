@@ -1,0 +1,83 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MBR-01 CAD 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf0f5;color:#203747;font-family:system-ui,-apple-system,sans-serif}header{background:#fff;padding:13px 18px;border-bottom:1px solid #cbd6df}h1{font-size:17px;margin:0}header small{color:#718493}main{max-width:1320px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:12px}.stage,.panel{background:#fff;border:1px solid #cbd6df;border-radius:12px;overflow:hidden}.hint{padding:9px 12px;font-size:11px;color:#657b8c;border-bottom:1px solid #e0e7ec}canvas{width:100%;height:590px;display:block;touch-action:none;background:#edf2f6}.actions{padding:10px;display:flex;gap:7px;flex-wrap:wrap}.actions button{border:1px solid #b9c8d2;background:#f7fafc;border-radius:8px;padding:9px 12px;color:#244052;font-weight:650}.actions .primary{background:#1f7397;color:white;border-color:#1f7397}.panel{padding:12px}.panel h2{font-size:15px;margin:0 0 8px}.part{display:block;width:100%;text-align:left;margin:5px 0;padding:9px;border:1px solid #d5e0e7;border-radius:8px;background:#f8fafb;color:#294354}.part b{display:block;font-size:12px}.part span{font-size:10px;color:#718493}.part.active{border:2px solid #258db4;background:#e8f6fb;padding:8px}.detail{margin-top:10px;padding:11px;border-radius:9px;background:#edf5f8;font-size:12px;line-height:1.55;min-height:90px}.detail strong{display:block;font-size:14px;margin-bottom:4px}.note{font-size:10px;line-height:1.5;color:#718493;margin-top:10px}@media(max-width:760px){main{grid-template-columns:1fr;padding:8px}canvas{height:440px}}
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body>
+<header><h1>MBR-01 · 폐배터리 미생물 재활용 시스템</h1><small>공정 장치 분리 배치 · 확대형 산업 설비 3D CAD 개념 설계</small></header>
+<main><section class="stage"><div class="hint">드래그: 회전 · 휠/핀치: 확대 · 오른쪽 장치 목록을 누르면 해당 부품으로 이동하고 강조됩니다.</div><canvas id="view"></canvas><div class="actions"><button id="cut" class="primary">단면 보기</button><button id="spin">자동 회전 켜기</button><button id="front">정면</button><button id="side">측면</button><button id="home">전체 보기</button></div></section>
+<aside class="panel"><h2>공정 장치 · 선택해서 위치 확인</h2><div id="parts"></div><div class="detail" id="detail"><strong>MBR-01 통합 설비</strong>오른쪽 장치 목록을 선택하면 해당 부품으로 시점이 이동하고 청록색으로 강조됩니다. 회수 장치와 금속 저장조는 서로 떨어진 독립 모듈입니다.</div><div class="note">※ 교육용 미래 기술 개념 모델입니다. 실제 제작 전 공정·재료·전기·화재·생물안전 검증이 필요합니다.</div></aside></main>
+<script type="module">
+import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const canvas=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color('#edf2f6');const camera=new THREE.PerspectiveCamera(36,1,.1,120);camera.position.set(0,4.1,13.2);const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.target.set(0,1.35,0);controls.minDistance=4;controls.maxDistance=22;scene.add(new THREE.HemisphereLight(0xffffff,0x8094a3,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-4,9,8);sun.castShadow=true;scene.add(sun);
+const mat=(c,m=.25,r=.4)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});const silver=mat('#cbd4dc',.55),pale=mat('#e4eaf0',.4),dark=mat('#536575',.5),navy=mat('#34495a',.5),blue=mat('#318db8',.3),cyan=mat('#79d9f5',.2),green=mat('#b4d98a',.15),glass=new THREE.MeshStandardMaterial({color:'#9ddcf0',transparent:true,opacity:.48,roughness:.18}),panelMat=mat('#d7e0e8',.42);
+const machine=new THREE.Group();scene.add(machine);const shell=new THREE.Group();machine.add(shell);const units={};let selected=null;
+function unit(id,name,desc){const g=new THREE.Group();machine.add(g);g.userData={id,name,desc};units[id]=g;return g}
+function cube(p,s,m,g){const o=new THREE.Mesh(new THREE.BoxGeometry(...s),m);o.position.set(...p);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+function cyl(p,r1,r2,h,m,g,seg=32){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);o.position.set(...p);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+function pipe(g,pts,r=.035,m=blue){for(let i=0;i<pts.length-1;i++){const a=new THREE.Vector3(...pts[i]),b=new THREE.Vector3(...pts[i+1]),v=b.clone().sub(a);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),14),m);o.position.copy(a.clone().add(b).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());g.add(o);if(i>0){const j=new THREE.Mesh(new THREE.SphereGeometry(r,12,8),m);j.position.copy(a);g.add(j)}}}
+function tank(g,x,liquid){cyl([x,1.48,0],.43,.43,1.25,glass,g);cyl([x,2.12,0],.46,.46,.1,silver,g);cyl([x,.84,0],.46,.46,.1,silver,g);cyl([x,1.35,.01],.37,.37,.62,liquid,g);cyl([x,2.23,0],.14,.14,.14,dark,g);cyl([x,2.36,0],.08,.08,.12,navy,g);pipe(g,[[x,2.3,0],[x,1.12,0]],.025,dark);for(let i=0;i<3;i++){let a=i*Math.PI*2/3;cube([x+Math.cos(a)*.21,1.1,Math.sin(a)*.21],[.17,.04,.045],silver,g)}// External control switch mounted on the tank's front-right outer surface, not inside the glass.
+cube([x+.15,1.67,.455],[.22,.24,.055],silver,g);
+cube([x+.15,1.67,.50],[.15,.17,.045],dark,g);
+cube([x+.15,1.67,.528],[.09,.09,.018],cyan,g);}
+const base=unit('base','기계 프레임·받침대','전체 공정 장치를 지지하는 강철 프레임과 방진 받침대입니다. 장치별 점검 공간과 배관 지지대를 포함합니다.');cube([0,.18,0],[7.8,.3,2.2],navy,base);cube([0,.35,0],[7.72,.08,2.12],silver,base);for(let x of [-3.55,3.55])for(let z of [-.82,.82]){cube([x,.01,z],[.34,.14,.36],dark,base);cube([x,-.08,z],[.45,.06,.46],silver,base)}for(let i=0;i<9;i++){let x=-3.4+i*.85;cube([x,.53,1.12],[.79,.3,.12],pale,base);cube([x+.25,.55,1.19],[.025,.13,.02],dark,base)}
+const intake=unit('intake','① 투입·AI 선별','상부 투입 호퍼 아래의 컨베이어가 폐배터리를 본체 내부로 이송합니다. 레일 위 AI 카메라와 센서가 배터리 종류·크기·외관 상태를 판별한 뒤 안전 전처리 장치로 전달합니다.');
+// Hopper: only the loading mouth rises slightly above the roof; the funnel and support stay inside.
+const funnel=new THREE.Mesh(new THREE.CylinderGeometry(.24,.43,.58,4,1,true),pale);funnel.position.set(-3.05,2.48,0);funnel.rotation.y=Math.PI/4;intake.add(funnel);
+cube([-3.05,2.18,0],[.58,.10,.58],silver,intake);
+cube([-3.05,1.98,0],[.42,.34,.42],dark,intake);
+// Internal conveyor, aligned toward the preparation/shredder inlet.
+cube([-2.48,1.76,0],[1.48,.12,.48],navy,intake);
+cube([-2.48,1.84,0],[1.38,.035,.40],blue,intake);
+for(let i=0;i<7;i++){const x=-3.12+i*.19;cyl([x,1.68,.24],.055,.055,.07,silver,intake);cyl([x,1.68,-.24],.055,.055,.07,silver,intake)}
+// Three small spent-battery models on the conveyor.
+for(let i=0;i<3;i++){const x=-2.95+i*.36;cube([x,1.98,0],[.22,.25,.18],i===1?blue:dark,intake);cube([x,2.115,0],[.12,.025,.12],silver,intake)}
+// AI inspection camera mounted over the conveyor, fully within the machine footprint.
+cube([-2.18,2.30,-.02],[.24,.16,.24],navy,intake);cube([-2.18,2.20,.12],[.12,.08,.08],cyan,intake);
+cube([-2.18,2.38,-.02],[.42,.06,.34],silver,intake);
+pipe(intake,[[-2.48,1.84,0],[-2.05,1.84,0],[-1.95,1.84,0]],.035,blue);
+const prep=unit('prep','② 안전 전처리·분쇄 장치','밀폐 전처리실에서 잔류 전력을 방전하고 배터리를 분쇄·선별합니다. 가스 감지기, 온도 감지기, 불활성 분위기 및 화재 차단 모듈을 포함하는 개념입니다.');cube([-2.05,1.4,0],[1.1,1.1,.95],pale,prep);cube([-2.05,1.4,.49],[.88,.7,.04],navy,prep);for(let x of [-2.32,-1.78]){cyl([x,1.38,.57],.23,.23,.12,silver,prep);for(let j=0;j<8;j++){let a=j*Math.PI/4;cube([x+Math.cos(a)*.17,1.38+Math.sin(a)*.17,.65],[.12,.045,.025],pale,prep)}}cube([-2.05,2.03,0],[.8,.1,.7],dark,prep);cube([-2.05,.78,.2],[.75,.16,.6],dark,prep);
+const culture=unit('culture','③ 미생물 배양조','독립 배양조에서 미생물을 증식시키고 금속 용출에 활용할 대사산물을 생산합니다. 교반기, 온도·pH·용존산소 센서로 배양 조건을 제어합니다.');tank(culture,-.85,cyan);
+const leach=unit('leach','④ 금속 용출조','배양조와 분리된 반응조입니다. 전처리된 배터리 분말과 미생물 또는 미생물 유래 대사산물을 접촉시켜 리튬·니켈·코발트 등의 금속 이온을 용액으로 이동시킵니다.');tank(leach,.25,green);
+const filter=unit('filter','⑤ 여과·분리 장치','여과막 카트리지를 이용해 고체 잔여물과 금속 이온이 녹아 있는 용액을 분리합니다. 차압·유량 센서로 막 오염과 여과 상태를 감시합니다.');cube([1.45,1.45,0],[.72,1.35,.92],pale,filter);cube([1.45,1.45,.49],[.58,1.12,.04],dark,filter);for(let i=0;i<6;i++)cube([1.22+i*.09,1.45,.55],[.035,1.04,.035],cyan,filter);cube([1.45,2.16,0],[.78,.12,1],silver,filter);cube([1.45,.74,0],[.78,.12,1],silver,filter);
+const recovery=unit('recovery','⑥ 금속 회수 장치','여과액에 포함된 금속 이온을 선택적 흡착·이온교환·침전 또는 전기화학적 방식으로 회수하는 독립 모듈입니다. 실제 적용 방식은 금속별 용액 조성에 따라 선정해야 합니다.');cube([2.45,1.42,0],[.78,1.3,.9],pale,recovery);cube([2.45,1.42,.49],[.64,1.08,.04],navy,recovery);for(let i=0;i<3;i++){cube([2.2+i*.23,1.43,.56],[.11,.84,.07],blue,recovery);cyl([2.2+i*.23,1.92,.56],.08,.08,.08,silver,recovery)}cube([2.45,.72,0],[.84,.12,.98],silver,recovery);
+const storage=unit('storage','⑦ 회수 금속 저장조','회수 장치와 분리된 저장 구역입니다. 리튬·니켈·코발트·망간 함유 회수물을 각각 별도 용기에 보관하고 후속 정제 공정으로 보냅니다.');const metalCols=[mat('#83b9d5'),mat('#8fbd8d'),mat('#a69ad6'),mat('#c6a16f')],metalNames=['Li','Ni','Co','Mn'];for(let i=0;i<4;i++){let x=3.12+(i%2)*.43,z=(i<2?-.25:.3);cyl([x,1.32,z],.17,.17,.82,glass,storage);cyl([x,1.77,z],.18,.18,.09,silver,storage);cyl([x,.87,z],.18,.18,.09,silver,storage);cube([x,1.3,z+.17],[.23,.2,.035],metalCols[i],storage);cube([x,1.3,z+.195],[.18,.11,.02],navy,storage)}
+const water=unit('water','⑧ 정제수 재순환조','공정에서 사용한 물을 정화·여과해 재사용하는 탱크입니다. 회수수의 수질을 센서로 확인한 뒤 적합한 공정으로 재공급합니다.');cyl([3.55,1.42,.85],.35,.35,1.18,glass,water);cyl([3.55,2.03,.85],.38,.38,.1,silver,water);cyl([3.55,.81,.85],.38,.38,.1,silver,water);cube([3.55,1.42,1.22],[.22,.26,.05],blue,water);
+// External AI controller mounted clearly above the roof
+const ai=unit('ai','AI 통합 제어부','기계 상단 외부에 설치된 독립 제어 콘솔입니다. 온도·pH·산소·유량·압력·가스 센서 데이터를 통합해 배양, 용출, 여과 및 회수 공정을 자동 제어합니다.');cube([-.15,2.82,.05],[1.55,.52,.78],silver,ai);cube([-.15,2.82,.47],[1.12,.34,.04],navy,ai);cube([-.15,2.82,.5],[.96,.25,.02],blue,ai);for(let i=0;i<4;i++)cyl([.47,2.66+i*.1,.51],.035,.035,.025,cyan,ai);cube([-.15,3.12,.05],[1.35,.08,.68],dark,ai);
+const beacon=unit('beacon','상태 표시등','설비의 정상·주의·정지 상태를 외부에서 확인하는 3색 경광등입니다.');cyl([.82,3.22,.05],.06,.06,.12,dark,beacon);for(let i=0;i<3;i++)cyl([.82,3.33+i*.11,.05],.07,.07,.09,[mat('#e65b5b'),mat('#e7b64e'),mat('#5bb77c')][i],beacon);
+// process piping with explicit elbow routes and visible connectors; all lines connect at module ports
+const pipes=unit('pipes','공정 배관·밸브','공정액·배양액·세척수의 이동 경로입니다. 굵은 청색 배관은 주 공정액, 밝은 청록색 배관은 정제수 재순환 계통을 나타냅니다. 밸브와 연결 플랜지를 장치 포트에 배치했습니다.');
+pipe(pipes,[[-2.05,1.9,.57],[-2.05,2.35,.57],[-.85,2.35,.57],[-.85,2.12,.42]],.045,blue);
+pipe(pipes,[[-.85,2.1,.42],[-.85,2.47,.42],[.25,2.47,.42],[.25,2.12,.42]],.035,cyan);
+pipe(pipes,[[.25,1.65,.48],[.25,2.05,.62],[1.45,2.05,.62],[1.45,2.12,.49]],.045,blue);
+pipe(pipes,[[1.45,1.15,.5],[1.45,.92,.62],[2.45,.92,.62],[2.45,1.05,.49]],.045,blue);
+pipe(pipes,[[2.45,1.78,.48],[2.72,1.78,.48],[2.72,1.9,.15],[2.95,1.9,.15]],.035,blue);
+pipe(pipes,[[3.55,.9,1.22],[3.55,.62,1.22],[.25,.62,1.22],[.25,.82,.42]],.03,cyan);
+for(const [x,y,z] of [[-2.05,1.9,.57],[-.85,2.12,.42],[.25,2.12,.42],[1.45,2.12,.49],[2.45,1.05,.49],[3.55,.9,1.22]]){cyl([x,y,z],.09,.09,.08,silver,pipes);cyl([x,y,z+.05],.055,.055,.04,blue,pipes)}
+// External housing: broad front panel and side/rear covers. The controller stays above it.
+cube([0,1.42,1.18],[7.9,1.88,.09],panelMat,shell);cube([-3.95,1.42,0],[.09,1.88,2.36],panelMat,shell);cube([3.95,1.42,0],[.09,1.88,2.36],panelMat,shell);// Roof panels leave a small loading opening around the hopper; the conveyor and camera remain inside.
+cube([-3.78,2.38,0],[.34,.09,2.36],silver,shell);
+cube([.72,2.38,0],[6.46,.09,2.36],silver,shell);cube([0,.52,1.22],[7.7,.28,.12],silver,shell);for(let x=-3.4;x<=3.41;x+=.85){cube([x,.53,1.3],[.76,.22,.025],pale,shell);cube([x+.27,.54,1.32],[.025,.12,.02],dark,shell)}
+// Detailed right-side elevation: access window, status strip, lower ventilation grille and service pipes.
+const sideFace=unit('sideFace','측면 외장·점검 패널','측면도 기준 외장 패널입니다. 상부 점검창, 상태 표시등, 하단 환기 그릴과 외부 배관을 배치했습니다.');
+// Main side access window and its reinforced frame.
+cube([4.012,1.78,0],[.035,.88,1.02],navy,sideFace);
+cube([4.035,1.78,0],[.025,.72,.84],glass,sideFace);
+cube([4.052,1.28,0],[.025,.07,1.08],blue,sideFace);
+// Lower ventilation grille with horizontal slats.
+cube([4.012,.83,0],[.035,.55,.92],dark,sideFace);
+for(let i=0;i<7;i++)cube([4.036,.62+i*.07,0],[.025,.025,.78],silver,sideFace);
+// Side service pipes and elbows, kept close to the housing.
+pipe(sideFace,[[4.04,2.18,-.88],[4.10,2.18,-.88],[4.10,1.02,-.88],[4.04,1.02,-.88]],.035,blue);
+pipe(sideFace,[[4.04,2.02,.88],[4.10,2.02,.88],[4.10,.92,.88],[4.04,.92,.88]],.035,silver);
+// Small service hatch and lower base trim.
+cube([4.014,.48,0],[.04,.12,1.72],silver,sideFace);
+cube([4.04,1.55,-.62],[.025,.16,.18],blue,sideFace);
+// rear upper pipe corridor, mounted outside top edge, with bends
+pipe(shell,[[-3.7,2.45,-.8],[-3.7,2.58,-.8],[3.7,2.58,-.8],[3.7,2.45,-.8]],.045,blue);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat('#edf2f6',0,.9));floor.rotation.x=-Math.PI/2;floor.position.y=-.14;scene.add(floor);
+const order=['intake','prep','culture','leach','filter','recovery','storage','water','ai','pipes','beacon'];const list=document.querySelector('#parts');
+function focus(id){const g=units[id];if(!g)return;selected=id;document.querySelectorAll('.part').forEach(b=>b.classList.toggle('active',b.dataset.id===id));document.querySelector('#detail').innerHTML='<strong>'+g.userData.name+'</strong>'+g.userData.desc;const box=new THREE.Box3().setFromObject(g),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());const dist=Math.max(3.2,Math.max(size.x,size.y,size.z)*3.2);const dir=new THREE.Vector3(0.25,.2,1).normalize();const dest=center.clone().add(dir.multiplyScalar(dist));camera.position.copy(dest);controls.target.copy(center);controls.update()}
+for(const id of order){const g=units[id],b=document.createElement('button');b.className='part';b.dataset.id=id;b.innerHTML='<b>'+g.userData.name+'</b><span>눌러서 3D 위치 보기</span>';b.onclick=()=>focus(id);list.append(b)}
+const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();canvas.addEventListener('pointerup',e=>{const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(machine.children,true);for(const h of hits){let o=h.object;while(o&&o.parent!==machine)o=o.parent;if(o&&o.userData.id){focus(o.userData.id);break}}});
+let cut=false,spin=false;document.querySelector('#cut').onclick=()=>{cut=!cut;shell.visible=!cut;document.querySelector('#cut').textContent=cut?'외장 복원':'단면 보기';document.querySelector('#detail').innerHTML=cut?'<strong>내부 단면 모드</strong>외장 패널을 제거했습니다. 오른쪽의 장치 목록을 누르면 각 장치 위치로 이동합니다.':'<strong>외장 복원</strong>외부 패널을 다시 표시했습니다.'};document.querySelector('#spin').onclick=()=>{spin=!spin;document.querySelector('#spin').textContent=spin?'자동 회전 끄기':'자동 회전 켜기'};function view(p,t=[0,1.4,0]){camera.position.set(...p);controls.target.set(...t);controls.update()}document.querySelector('#front').onclick=()=>view([0,4.1,14]);document.querySelector('#side').onclick=()=>view([15,3.7,0],[0,1.42,0]);document.querySelector('#home').onclick=()=>{view([0,4.1,13.2]);spin=false;document.querySelector('#spin').textContent='자동 회전 켜기';if(cut){cut=false;shell.visible=true;document.querySelector('#cut').textContent='단면 보기'}document.querySelectorAll('.part').forEach(b=>b.classList.remove('active'));document.querySelector('#detail').innerHTML='<strong>MBR-01 통합 설비</strong>전체 설비를 표시합니다.'};function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();function animate(){requestAnimationFrame(animate);if(spin)machine.rotation.y+=.0025;controls.update();renderer.render(scene,camera)}animate();
+</script></body></html>
